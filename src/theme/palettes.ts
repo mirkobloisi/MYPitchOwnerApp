@@ -137,6 +137,8 @@ export const weeklineColors: AppColors = {
   green: '#85C6F7',
   greenLight: '#85C6F7',
   greenSoft: '#1D3F58',
+  greenDeep: '#4FA6E4',
+  greenGlow: 'rgba(97,186,251,0.18)',
   neon: '#85C6F7',
   neonLight: '#85C6F7',
   neonSoft: '#1D3F58',

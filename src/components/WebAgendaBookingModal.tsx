@@ -60,6 +60,9 @@ export default function WebAgendaBookingModal({ kind, selectedDate, initialPitch
   const blockType: Kind = kind;
   const multiPitch = kind !== 'external_booking';
   const field = (label: string, child: React.ReactNode) => <View style={styles.field}><Text style={styles.fieldLabel}>{label}</Text>{child}</View>;
+  // Straight in the form (not side by side): takes its own height, so wrapped
+  // content on a phone cannot run into the field below.
+  const column = (label: string, child: React.ReactNode) => <View style={styles.stacked}><Text style={styles.fieldLabel}>{label}</Text>{child}</View>;
   const input = (type: string, value: string, change: (value: string) => void, min?: string) =>
     <WebInput type={type} value={value} min={min} step={type === 'time' ? 1800 : undefined} style={inputStyle} onChange={(event: any) => change(event.target.value)} />;
   const start = parseDate(startDate);
@@ -67,7 +70,7 @@ export default function WebAgendaBookingModal({ kind, selectedDate, initialPitch
   const minDate = kind === 'blocked' ? dateValue(startOfDay(new Date())) : undefined;
   const dateFields = kind === 'blocked' ? (
     <View><View style={styles.row}>{field(l.startDate, input('date', startDate, setStartDate, minDate))}{field(l.endDate, input('date', endDate, setEndDate, startDate))}</View><Text style={styles.hint}>{l.rangeHint}</Text></View>
-  ) : field(l.date, input('date', startDate, setStartDate, minDate));
+  ) : column(l.date, input('date', startDate, setStartDate, minDate));
   const timeSelect = (value: string, change: (value: string) => void, isEnd: boolean) => <WebSelect value={value} style={inputStyle} onChange={(event: any) => change(event.target.value)}><WebOption value="">—</WebOption>{TIMES.filter((time) => isEnd ? time.value > Number(startMinutes || -1) : time.value < 1440).map((time) => <WebOption key={time.value} value={String(time.value)}>{time.label}</WebOption>)}</WebSelect>;
   function togglePitch(id: string) { setPitchIds((ids) => ids.includes(id) ? ids.filter((value) => value !== id) : [...ids, id]); }
   async function save() {
@@ -128,20 +131,20 @@ export default function WebAgendaBookingModal({ kind, selectedDate, initialPitch
       <View style={styles.card}>
         <View style={styles.header}><View><Text style={styles.heading}>{l[kind]}</Text><Text style={styles.subheading}>MYPitch · Owner Agenda</Text></View><Pressable onPress={onClose} accessibilityLabel={l.cancel}><Ionicons name="close" size={23} color={c.grey} /></Pressable></View>
         <ScrollView style={styles.content} contentContainerStyle={styles.contentInner} keyboardShouldPersistTaps="handled">
-          {kind !== 'external_booking' ? field(l.title, input('text', title, setTitle)) : null}
-          {kind === 'party' ? field(l.description, <WebTextArea value={description} style={{ ...inputStyle, height: 60, resize: 'vertical' }} onChange={(event: any) => setDescription(event.target.value)} />) : null}
+          {kind !== 'external_booking' ? column(l.title, input('text', title, setTitle)) : null}
+          {kind === 'party' ? column(l.description, <WebTextArea value={description} style={{ ...inputStyle, height: 60, resize: 'vertical' }} onChange={(event: any) => setDescription(event.target.value)} />) : null}
           {dateFields}
           <View style={styles.row}>{field(l.from, timeSelect(startMinutes, (value) => { setStartMinutes(value); setEndMinutes(''); }, false))}{field(l.to, timeSelect(endMinutes, setEndMinutes, true))}</View>
-          {field(multiPitch ? l.pitches : l.pitch, <View style={styles.pitches}>{pitches.map((pitch) => <Pressable key={pitch.id} style={[styles.pitchChip, pitchIds.includes(pitch.id) && styles.pitchSelected]} onPress={() => multiPitch ? togglePitch(pitch.id) : setPitchIds([pitch.id])} accessibilityRole="checkbox" accessibilityState={{ checked: pitchIds.includes(pitch.id) }}><Ionicons name={pitchIds.includes(pitch.id) ? 'checkbox' : 'square-outline'} size={17} color={pitchIds.includes(pitch.id) ? c.blueLight : c.grey} /><Text style={styles.pitchText}>{pitch.name}</Text></Pressable>)}</View>)}
-          {kind === 'blocked' ? field(l.reason, <WebSelect value={reason} style={inputStyle} onChange={(event: any) => setReason(event.target.value)}><WebOption value="">{l.choose}</WebOption>{REASONS.map((item, index) => <WebOption key={item} value={item}>{reasonLabels[language]?.[index] ?? item}</WebOption>)}</WebSelect>) : null}
+          {column(multiPitch ? l.pitches : l.pitch, <View style={styles.pitches}>{pitches.map((pitch) => <Pressable key={pitch.id} style={[styles.pitchChip, pitchIds.includes(pitch.id) && styles.pitchSelected]} onPress={() => multiPitch ? togglePitch(pitch.id) : setPitchIds([pitch.id])} accessibilityRole="checkbox" accessibilityState={{ checked: pitchIds.includes(pitch.id) }}><Ionicons name={pitchIds.includes(pitch.id) ? 'checkbox' : 'square-outline'} size={17} color={pitchIds.includes(pitch.id) ? c.blueLight : c.grey} /><Text style={styles.pitchText}>{pitch.name}</Text></Pressable>)}</View>)}
+          {kind === 'blocked' ? column(l.reason, <WebSelect value={reason} style={inputStyle} onChange={(event: any) => setReason(event.target.value)}><WebOption value="">{l.choose}</WebOption>{REASONS.map((item, index) => <WebOption key={item} value={item}>{reasonLabels[language]?.[index] ?? item}</WebOption>)}</WebSelect>) : null}
           {kind !== 'blocked' ? <View style={styles.row}>{field(l.reference, input('text', reference, setReference))}{field(l.phone, input('tel', phone, setPhone))}</View> : null}
-          {kind !== 'party' ? field(l.notes, <WebTextArea value={notes} style={{ ...inputStyle, height: 60, resize: 'vertical' }} onChange={(event: any) => setNotes(event.target.value)} />) : null}
+          {kind !== 'party' ? column(l.notes, <WebTextArea value={notes} style={{ ...inputStyle, height: 60, resize: 'vertical' }} onChange={(event: any) => setNotes(event.target.value)} />) : null}
           <Pressable style={styles.repeatRow} onPress={() => setWeekly(!weekly)} accessibilityRole="checkbox" accessibilityState={{ checked: weekly }}><Ionicons name={weekly ? 'checkbox' : 'square-outline'} size={19} color={weekly ? c.blueLight : c.grey} /><Text style={styles.repeatText}>{l.repeat}</Text></Pressable>
           {weekly ? <View style={styles.repeatModes}>
             <Pressable style={[styles.pitchChip, !forever && styles.pitchSelected]} onPress={() => setForever(false)} accessibilityRole="radio" accessibilityState={{ selected: !forever }}><Text style={styles.pitchText}>{l.repeatUntilMode}</Text></Pressable>
             <Pressable style={[styles.pitchChip, forever && styles.pitchSelected]} onPress={() => setForever(true)} accessibilityRole="radio" accessibilityState={{ selected: forever }}><Ionicons name="infinite" size={16} color={forever ? c.blueLight : c.grey} /><Text style={styles.pitchText}>{l.repeatForever}</Text></Pressable>
           </View> : null}
-          {weekly && !forever ? field(l.repeatUntil, input('date', repeatUntil, setRepeatUntil, kind === 'blocked' ? endDate : startDate)) : null}
+          {weekly && !forever ? column(l.repeatUntil, input('date', repeatUntil, setRepeatUntil, kind === 'blocked' ? endDate : startDate)) : null}
           {weekly && forever ? <Text style={styles.hint}>{l.repeatForeverHint}</Text> : null}
           {error ? <Text style={styles.error}>{error}</Text> : null}{notice ? <Text style={styles.notice}>{notice}</Text> : null}
         </ScrollView>
@@ -156,7 +159,7 @@ const makeStyles = () => StyleSheet.create({
   header: { paddingHorizontal: 22, paddingVertical: 17, borderBottomColor: c.border, borderBottomWidth: 1, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   heading: { color: c.white, fontSize: 20, fontWeight: '700' }, subheading: { color: c.greyDark, fontSize: 12, marginTop: 3 },
   content: { flexGrow: 0 }, contentInner: { padding: 22, gap: 14 },
-  field: { flex: 1, minWidth: 0, gap: 6 }, fieldLabel: { color: c.grey, fontSize: 12, fontWeight: '600' }, row: { flexDirection: 'row', gap: 12 },
+  field: { flex: 1, minWidth: 0, gap: 6 }, stacked: { minWidth: 0, gap: 6 }, fieldLabel: { color: c.grey, fontSize: 12, fontWeight: '600' }, row: { flexDirection: 'row', gap: 12 },
   pitches: { flexDirection: 'row', flexWrap: 'wrap', gap: 7 }, pitchChip: { flexDirection: 'row', alignItems: 'center', gap: 7, minHeight: 34, paddingHorizontal: 10, borderWidth: 1, borderRadius: 7, borderColor: c.border, backgroundColor: c.card }, pitchSelected: { borderColor: c.blueLight, backgroundColor: c.blueSoft }, pitchText: { color: c.white, fontSize: 12, fontWeight: '600' },
   repeatModes: { flexDirection: 'row', flexWrap: 'wrap', gap: 7 },
   repeatRow: { flexDirection: 'row', gap: 9, alignItems: 'center', paddingVertical: 3 }, repeatText: { color: c.white, fontSize: 13, fontWeight: '600' },

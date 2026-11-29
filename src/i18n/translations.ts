@@ -343,7 +343,7 @@ export const translations = {
       requestAccess: "Don't have an account? Request owner access",
       footerNote:
         'New pitch owner requests are reviewed by MYPitch before you get access.',
-      rememberMe: 'Keep me signed in on this computer',
+      rememberMe: 'Keep me signed in on this device',
       errorEnterCredentials: 'Enter your email and password.',
     },
     signup: {
@@ -369,7 +369,7 @@ export const translations = {
       successConfirmEmailText:
         'Thanks! Please confirm your email first, then log in — your request will be waiting for MYPitch to review.',
       backToLogin: 'Back to Login',
-      rememberMe: 'Keep me signed in on this computer',
+      rememberMe: 'Keep me signed in on this device',
       termsConsent: 'I accept the Owner Terms summary and will review the full agreement before my account is activated.',
       reviewTerms: 'Review Owner Terms summary',
       termsSummaryKicker: 'Before you apply',
@@ -1224,7 +1224,7 @@ export const translations = {
       requestAccess: 'Δεν έχετε λογαριασμό; Αίτηση πρόσβασης ιδιοκτήτη',
       footerNote:
         'Τα νέα αιτήματα ιδιοκτητών γηπέδων ελέγχονται από την MYPitch πριν αποκτήσετε πρόσβαση.',
-      rememberMe: 'Να παραμείνω συνδεδεμένος σε αυτόν τον υπολογιστή',
+      rememberMe: 'Να παραμείνω συνδεδεμένος σε αυτή τη συσκευή',
       errorEnterCredentials: 'Συμπληρώστε το email και τον κωδικό πρόσβασής σας.',
     },
     signup: {
@@ -1250,7 +1250,7 @@ export const translations = {
       successConfirmEmailText:
         'Ευχαριστούμε! Επιβεβαιώστε πρώτα το email σας και μετά συνδεθείτε — το αίτημά σας θα περιμένει τον έλεγχο της MYPitch.',
       backToLogin: 'Πίσω στη Σύνδεση',
-      rememberMe: 'Να παραμείνω συνδεδεμένος σε αυτόν τον υπολογιστή',
+      rememberMe: 'Να παραμείνω συνδεδεμένος σε αυτή τη συσκευή',
       termsConsent: 'Αποδέχομαι τη σύνοψη των Όρων Ιδιοκτήτη και θα ελέγξω την πλήρη συμφωνία πριν ενεργοποιηθεί ο λογαριασμός μου.',
       reviewTerms: 'Δείτε τη σύνοψη των Όρων Ιδιοκτήτη',
       termsSummaryKicker: 'Πριν υποβάλετε αίτηση',
@@ -2108,7 +2108,7 @@ export const translations = {
       requestAccess: 'Нет аккаунта? Подать заявку владельца',
       footerNote:
         'Новые заявки владельцев полей проверяются командой MYPitch, прежде чем вы получите доступ.',
-      rememberMe: 'Оставаться в системе на этом компьютере',
+      rememberMe: 'Оставаться в системе на этом устройстве',
       errorEnterCredentials: 'Введите ваш email и пароль.',
     },
     signup: {
@@ -2134,7 +2134,7 @@ export const translations = {
       successConfirmEmailText:
         'Спасибо! Сначала подтвердите свой email, а затем войдите — ваша заявка будет ждать проверки MYPitch.',
       backToLogin: 'Назад ко входу',
-      rememberMe: 'Оставаться в системе на этом компьютере',
+      rememberMe: 'Оставаться в системе на этом устройстве',
       termsConsent: 'Я принимаю краткое изложение условий для владельцев и ознакомлюсь с полным соглашением до активации аккаунта.',
       reviewTerms: 'Ознакомиться с кратким изложением условий',
       termsSummaryKicker: 'Перед подачей заявки',

@@ -86,7 +86,9 @@ export default function WebAgendaManageModal({ blockId, pitchName, onClose, onSa
   const detailsHeading = kind === 'party' ? w.partyDetails : kind === 'blocked' ? w.blockDetails : w.bookingDetails;
   const day = start?.toLocaleDateString(language, { weekday: 'long', day: 'numeric', month: 'long' }) ?? '';
   const time = start && end ? start.toLocaleTimeString(language, { hour: '2-digit', minute: '2-digit', hour12: false }) + '–' + end.toLocaleTimeString(language, { hour: '2-digit', minute: '2-digit', hour12: false }) : '';
-  const label = (name: string, child: React.ReactNode) => <View style={styles.field}><Text style={styles.fieldLabel}>{name}</Text>{child}</View>;
+  const label = (name: string, child: React.ReactNode, basis?: number) => <View style={[styles.field, basis ? { flexBasis: basis } : null]}><Text style={styles.fieldLabel}>{name}</Text>{child}</View>;
+  // On its own line: takes its natural height (the shared basis is for side by side).
+  const stacked = (name: string, child: React.ReactNode) => <View style={styles.stacked}><Text style={styles.fieldLabel}>{name}</Text>{child}</View>;
   const input = (value: string, update: (next: string) => void, type = 'text') => <WebInput type={type} value={value} style={inputStyle} onChange={(event: any) => { update(event.target.value); setError(''); }} />;
   const timeSelect = (value: number, update: (next: number) => void, isEnd: boolean) =>
     <WebSelect value={String(value)} style={inputStyle} onChange={(event: any) => { update(Number(event.target.value)); setError(''); }}>
@@ -159,7 +161,7 @@ export default function WebAgendaManageModal({ blockId, pitchName, onClose, onSa
               {isPast && kind === 'blocked' ? <Text style={styles.hint}>{w.past}</Text> : <>
                 <Text style={styles.sectionLabel}>{w.schedule}</Text>
                 <View style={styles.fieldsThree}>
-                  {label(l.date, <WebInput type="date" value={date} style={inputStyle} onChange={(event: any) => { setDate(event.target.value); setError(''); }} />)}
+                  {label(l.date, <WebInput type="date" value={date} style={inputStyle} onChange={(event: any) => { setDate(event.target.value); setError(''); }} />, 200)}
                   {label(l.from, timeSelect(from, (next) => { setFrom(next); if (to <= next) setTo(Math.min(1440, next + 60)); }, false))}
                   {label(l.to, timeSelect(to, setTo, true))}
                 </View>
@@ -167,15 +169,15 @@ export default function WebAgendaManageModal({ blockId, pitchName, onClose, onSa
               <View style={styles.divider} /><Text style={styles.sectionLabel}>{detailsHeading}</Text>
               {kind === 'external_booking' ? <>
                 <View style={styles.fieldsTwo}>{label(w.bookedBy, input(reference, setReference))}{label(w.phone, input(phone, setPhone, 'tel'))}</View>
-                {label(w.source, input(reason, setReason))}
-                {label(w.notes, <WebTextArea value={notes} style={{ ...inputStyle, height: 62, resize: 'vertical' }} onChange={(event: any) => { setNotes(event.target.value); setError(''); }} />)}
+                {stacked(w.source, input(reason, setReason))}
+                {stacked(w.notes, <WebTextArea value={notes} style={{ ...inputStyle, height: 62, resize: 'vertical' }} onChange={(event: any) => { setNotes(event.target.value); setError(''); }} />)}
               </> : kind === 'party' ? <>
                 <View style={styles.fieldsTwo}>{label(w.partyName, input(title, setTitle))}{label(w.contact, input(reference, setReference))}</View>
-                {label(w.phone, input(phone, setPhone, 'tel'))}
-                {label(w.description, <WebTextArea value={notes} style={{ ...inputStyle, height: 62, resize: 'vertical' }} onChange={(event: any) => { setNotes(event.target.value); setError(''); }} />)}
+                {stacked(w.phone, input(phone, setPhone, 'tel'))}
+                {stacked(w.description, <WebTextArea value={notes} style={{ ...inputStyle, height: 62, resize: 'vertical' }} onChange={(event: any) => { setNotes(event.target.value); setError(''); }} />)}
               </> : <>
                 <View style={styles.fieldsTwo}>{label(w.title, input(title, setTitle))}{label(w.reason, input(reason, setReason))}</View>
-                {label(w.notes, <WebTextArea value={notes} style={{ ...inputStyle, height: 62, resize: 'vertical' }} onChange={(event: any) => { setNotes(event.target.value); setError(''); }} />)}
+                {stacked(w.notes, <WebTextArea value={notes} style={{ ...inputStyle, height: 62, resize: 'vertical' }} onChange={(event: any) => { setNotes(event.target.value); setError(''); }} />)}
               </>}
               {isRecurring || !isPast ? <View style={styles.recurrence}>
                 <Pressable onPress={() => { setRepeatOn(!repeatOn); setError(''); }} accessibilityRole="checkbox" accessibilityState={{ checked: repeatOn }}><Ionicons name={repeatOn ? 'checkbox' : 'square-outline'} size={19} color={repeatOn ? c.blueLight : c.grey} /></Pressable>
@@ -188,7 +190,7 @@ export default function WebAgendaManageModal({ blockId, pitchName, onClose, onSa
                       <Pressable style={[styles.modeChip, !repeatForever && styles.modeChipOn]} onPress={() => setRepeatForever(false)} accessibilityRole="radio" accessibilityState={{ selected: !repeatForever }}><Text style={styles.modeText}>{l.repeatUntilMode}</Text></Pressable>
                       <Pressable style={[styles.modeChip, repeatForever && styles.modeChipOn]} onPress={() => setRepeatForever(true)} accessibilityRole="radio" accessibilityState={{ selected: repeatForever }}><Ionicons name="infinite" size={15} color={repeatForever ? c.blueLight : c.grey} /><Text style={styles.modeText}>{l.repeatForever}</Text></Pressable>
                     </View>
-                    {repeatForever ? <Text style={styles.recurrenceHint}>{l.repeatForeverHint}</Text> : <View style={{ marginTop: 8 }}>{label(l.repeatUntil, input(repeatUntil, setRepeatUntil, 'date'))}</View>}
+                    {repeatForever ? <Text style={styles.recurrenceHint}>{l.repeatForeverHint}</Text> : <View style={{ marginTop: 8 }}>{stacked(l.repeatUntil, input(repeatUntil, setRepeatUntil, 'date'))}</View>}
                   </> : null}
                 </View>
               </View> : null}
@@ -228,7 +230,7 @@ const styles = StyleSheet.create({
   currentValue: { color: c.white, fontSize: 14, fontWeight: '700', marginTop: 2 }, currentPitch: { color: '#A8C5D7', fontSize: 11, marginTop: 2 },
   sectionLabel: { color: '#80C8F7', fontSize: 11, fontWeight: '800', textTransform: 'uppercase', letterSpacing: 0.8 },
   fieldsThree: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 }, fieldsTwo: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
-  field: { flexGrow: 1, flexBasis: 150, minWidth: 0, gap: 6 }, fieldLabel: { color: '#CBDDE7', fontSize: 12, fontWeight: '700' }, divider: { height: 1, backgroundColor: c.border },
+  field: { flexGrow: 1, flexBasis: 120, minWidth: 0, gap: 6 }, stacked: { minWidth: 0, gap: 6 }, fieldLabel: { color: '#CBDDE7', fontSize: 12, fontWeight: '700' }, divider: { height: 1, backgroundColor: c.border },
   recurrence: { flexDirection: 'row', gap: 10, alignItems: 'flex-start', borderWidth: 1, borderColor: c.border, borderRadius: 8, padding: 11 },
   recurrenceText: { flex: 1 }, recurrenceTitle: { color: '#D2E1E9', fontSize: 12, fontWeight: '700' }, recurrenceHint: { color: c.grey, fontSize: 11, marginTop: 3 },
   repeatModes: { flexDirection: 'row', flexWrap: 'wrap', gap: 7, marginTop: 8 }, modeChip: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 32, paddingHorizontal: 10, borderWidth: 1, borderRadius: 7, borderColor: c.border, backgroundColor: c.card }, modeChipOn: { borderColor: c.blueLight, backgroundColor: c.blueSoft }, modeText: { color: c.white, fontSize: 12, fontWeight: '600' },

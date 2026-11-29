@@ -50,8 +50,11 @@ export default function CommunicationTab({ ownerId, academies, directory, initia
 function CoachChat({ ownerId }: { ownerId: string }) {
   const l = useAcademyHubLabels();
   const { messagesVersion } = useAcademyRealtime();
-  const wide = useWindowDimensions().width >= 900;
+  const windowWidth = useWindowDimensions().width;
+  const wide = windowWidth >= 900;
+  const phone = windowWidth < 768;
   const viewportHeight = useViewportHeight();
+  const threadCard = useRef<any>(null);
   const [contacts, setContacts] = useState<CoachContact[] | null>(null);
   const [activeId, setActiveId] = useState<string | null>(null);
   const [conversationId, setConversationId] = useState<string | null>(null);
@@ -108,6 +111,13 @@ function CoachChat({ ownerId }: { ownerId: string }) {
     return () => { current = false; void supabase.removeChannel(channel); };
   }, [conversationId, myMemberId]);
 
+  // On a phone the conversation would start half way down the page.
+  useEffect(() => {
+    if (!phone || !activeId) return;
+    const frame = requestAnimationFrame(() => threadCard.current?.scrollIntoView?.({ block: 'start', behavior: 'smooth' }));
+    return () => cancelAnimationFrame(frame);
+  }, [phone, activeId]);
+
   async function send() {
     const body = draft.trim();
     if (!body || !conversationId || !myMemberId || sending) return;
@@ -124,7 +134,8 @@ function CoachChat({ ownerId }: { ownerId: string }) {
     setSending(false);
   }
 
-  const height = Math.max(420, viewportHeight - 300);
+  // 96 leaves room for the bottom bar and a little air.
+  const height = phone ? Math.max(320, viewportHeight - 96) : Math.max(420, viewportHeight - 300);
   const showList = wide || !active;
   const showThread = wide || !!active;
 
@@ -157,7 +168,7 @@ function CoachChat({ ownerId }: { ownerId: string }) {
       ) : null}
 
       {showThread ? (
-        <Card style={[styles.thread, { height }]}>
+        <View ref={threadCard} style={styles.thread}><Card style={{ height }}>
           {!active ? <Empty icon="chatbubble-ellipses-outline" text={l.chooseContact} /> : (
             <>
               <View style={styles.threadHeader}>
@@ -193,7 +204,7 @@ function CoachChat({ ownerId }: { ownerId: string }) {
               </View>
             </>
           )}
-        </Card>
+        </Card></View>
       ) : null}
     </View>
   );

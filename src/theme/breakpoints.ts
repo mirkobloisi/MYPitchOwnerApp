@@ -1,4 +1,4 @@
-import { useWindowDimensions } from 'react-native';
+import { Platform, useWindowDimensions } from 'react-native';
 
 /**
  * Width at which the app switches to the desktop layout with a side rail.
@@ -32,16 +32,27 @@ export const CONTENT_MAX_WIDTH = 900;
 /** Wider ceiling for desktop screens that make good use of the workspace. */
 export const WIDE_CONTENT_MAX_WIDTH = 1600;
 
+/**
+ * A phone held sideways is wider than 768 but far too short for the desktop
+ * layout. The screen's short side tells it apart from a tablet, and unlike the
+ * window height it does not change when the keyboard opens.
+ */
+function isPhoneScreen() {
+  if (Platform.OS !== 'web' || typeof window === 'undefined' || !window.screen) return false;
+  return Math.min(window.screen.width, window.screen.height) < 500;
+}
+
 export function useBreakpoint() {
   const { width } = useWindowDimensions();
+  const isDesktop = width >= DESKTOP_MIN_WIDTH && !isPhoneScreen();
 
   return {
     width,
-    isDesktop: width >= DESKTOP_MIN_WIDTH,
+    isDesktop,
     /** An iPad-sized window showing the scaled-down desktop layout. */
-    isTablet: width >= DESKTOP_MIN_WIDTH && width < FULL_DESKTOP_WIDTH,
+    isTablet: isDesktop && width < FULL_DESKTOP_WIDTH,
     /** A phone. */
-    isPhone: width < DESKTOP_MIN_WIDTH,
+    isPhone: !isDesktop,
     /** Anything roomier than a phone. */
     isWide: width >= TABLET_MIN_WIDTH,
     sidebarWidth: sidebarWidthFor(width),

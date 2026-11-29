@@ -146,7 +146,7 @@ export default function AgendaScreen() {
   const router = useRouter();
   const { isDesktop, isTablet } = useBreakpoint();
   const viewportHeight = useViewportHeight();
-  const { t, tList } = useTranslation();
+  const { t, tList, language } = useTranslation();
   const WEEKDAY_LABELS = tList('agenda.weekdays');
   const MONTH_LABELS = tList('agenda.months');
 
@@ -186,6 +186,12 @@ export default function AgendaScreen() {
   const loadVersionRef = useRef(0);
   const isNativeMobile = Platform.OS !== 'web';
   const isCompactAgenda = isNativeMobile || !isDesktop;
+  // A phone browser loses height to its address bar and our bottom bar, so the
+  // controls above and below the timeline are tighter there.
+  const isPhoneWeb = Platform.OS === 'web' && !isDesktop;
+  // Very little height (a small phone, or one held sideways): the page scrolls
+  // and the timeline keeps a usable size instead of shrinking to a sliver.
+  const isShortPhone = isPhoneWeb && viewportHeight < 540;
   const isDesktopWeek = Platform.OS === 'web' && isDesktop && viewMode === 'week';
   const isDesktopMonth = Platform.OS === 'web' && isDesktop && viewMode === 'month';
   const isDesktopAgenda = isDesktopWeek || isDesktopMonth;
@@ -224,11 +230,16 @@ export default function AgendaScreen() {
     });
   }, [monthStripWidth, selectedDate, visibleMonth, viewMode, weekStart, isCompactAgenda]);
 
+  // Open the day around the present hour. The timeline only exists once the
+  // bookings have loaded, so this waits for that.
   useEffect(() => {
-    if (!isCompactAgenda) return;
+    if (!isCompactAgenda || isLoading) return;
     const initialHour = Math.min(Math.max(new Date().getHours() - 1, HOURS_START), HOURS_END - 5);
-    mobileTimelineRef.current?.scrollTo({ y: (initialHour - HOURS_START) * 64, animated: false });
-  }, [isCompactAgenda]);
+    const frame = requestAnimationFrame(() => {
+      mobileTimelineRef.current?.scrollTo({ y: (initialHour - HOURS_START) * 64, animated: false });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [isCompactAgenda, isLoading]);
 
   const loadMonth = useCallback(async (silent = false) => {
     const loadVersion = ++loadVersionRef.current;
@@ -775,16 +786,29 @@ export default function AgendaScreen() {
       { label: t('nav.transactions'), route: '/(tabs)/transactions' },
     ];
 
+    const viewToggle = (
+      <View style={[styles.nativeViewToggle, isPhoneWeb && styles.phoneViewToggle]}>
+        {(['week', 'month'] as ViewMode[]).map((mode) => (
+          <Pressable key={mode} style={[styles.nativeViewButton, isPhoneWeb && styles.phoneViewButton, viewMode === mode && styles.nativeViewButtonActive]} onPress={() => selectViewMode(mode)}>
+            <Text style={[styles.nativeViewButtonText, viewMode === mode && styles.nativeViewButtonTextActive]}>{mode === 'week' ? t('agenda.viewWeek') : t('agenda.viewMonth')}</Text>
+          </Pressable>
+        ))}
+      </View>
+    );
+    const selectedDateTitle = (
+      <Text style={[styles.nativeSelectedDate, isPhoneWeb && styles.phoneSelectedDate]} numberOfLines={1}>{selectedDate.toLocaleDateString(language === 'en' ? undefined : language, { weekday: isPhoneWeb ? 'short' : 'long', day: 'numeric', month: 'long' })}</Text>
+    );
+
     return (
       <Screen
-        scroll={false}
+        scroll={isShortPhone}
         ambientGlows={false}
         background={<Image source={require('../../../assets/images/weekline-soft-halo.png')} style={styles.nativeBackground} resizeMode="stretch" />}
         style={styles.nativeRoot}
-        contentStyle={styles.nativeScreenContent}
+        contentStyle={[styles.nativeScreenContent, isShortPhone && styles.phoneShortContent]}
         safeAreaEdges={['top', 'right', 'left']}
       >
-        <View style={styles.nativeHeader}>
+        <View style={[styles.nativeHeader, isPhoneWeb && styles.phoneHeader]}>
           <Pressable style={styles.nativeHeaderButton} onPress={() => setMobileMenuOpen((open) => !open)} accessibilityRole="button" accessibilityLabel={t('nav.more')}>
             <Ionicons name="menu-outline" size={26} color={colors.white} />
           </Pressable>
@@ -804,8 +828,8 @@ export default function AgendaScreen() {
           ) : null}
         </View>
 
-        <View style={styles.nativeTitleRow}>
-          <Text style={styles.nativeTitle}>{t('agenda.title')}</Text>
+        <View style={[styles.nativeTitleRow, isPhoneWeb && styles.phoneTitleRow]}>
+          <Text style={[styles.nativeTitle, isPhoneWeb && styles.phoneTitle]}>{t('agenda.title')}</Text>
           <View style={styles.nativePickerWrap}>
             <Pressable style={styles.nativeMonthTrigger} onPress={() => { setMonthMenuOpen((open) => !open); setPitchMenuOpen(false); }} accessibilityRole="button" accessibilityState={{ expanded: monthMenuOpen }}>
               <Text style={styles.nativeMonthText}>{MONTH_LABELS[visibleMonth.getMonth()]} {visibleMonth.getFullYear()}</Text>
@@ -831,9 +855,9 @@ export default function AgendaScreen() {
           </View>
         </View>
 
-        <View style={styles.nativePitchWrap}>
+        <View style={[styles.nativePitchWrap, isPhoneWeb && styles.phonePitchWrap]}>
           <View style={styles.nativePitchPicker}>
-            <Pressable style={styles.nativePitchTrigger} onPress={() => { setPitchMenuOpen((open) => !open); setMonthMenuOpen(false); }} accessibilityRole="button" accessibilityState={{ expanded: pitchMenuOpen }}>
+            <Pressable style={[styles.nativePitchTrigger, isPhoneWeb && styles.phonePitchControl]} onPress={() => { setPitchMenuOpen((open) => !open); setMonthMenuOpen(false); }} accessibilityRole="button" accessibilityState={{ expanded: pitchMenuOpen }}>
               {showAllPitches ? <Ionicons name="layers-outline" size={15} color={colors.blueLight} /> : <View style={[styles.nativePitchDot, { backgroundColor: pitchColorOf(activePitch.id) }]} />}
               <Text style={styles.nativePitchName} numberOfLines={1}>{showAllPitches ? t('agenda.allPitches') : activePitch.name}</Text>
               <Ionicons name={pitchMenuOpen ? 'chevron-up' : 'chevron-down'} size={17} color={colors.grey} />
@@ -857,22 +881,16 @@ export default function AgendaScreen() {
               </View>
             ) : null}
           </View>
-          <Pressable style={styles.nativeTodayButton} onPress={goToToday} accessibilityRole="button" accessibilityLabel={t('agenda.today')}>
+          <Pressable style={[styles.nativeTodayButton, isPhoneWeb && styles.phonePitchControl]} onPress={goToToday} accessibilityRole="button" accessibilityLabel={t('agenda.today')}>
             <Text style={styles.nativeTodayText}>{t('agenda.today')}</Text>
           </Pressable>
         </View>
 
         <View style={styles.nativeViewAndDays}>
-          <View style={styles.nativeViewToggle}>
-            {(['week', 'month'] as ViewMode[]).map((mode) => (
-              <Pressable key={mode} style={[styles.nativeViewButton, viewMode === mode && styles.nativeViewButtonActive]} onPress={() => selectViewMode(mode)}>
-                <Text style={[styles.nativeViewButtonText, viewMode === mode && styles.nativeViewButtonTextActive]}>{mode === 'week' ? t('agenda.viewWeek') : t('agenda.viewMonth')}</Text>
-              </Pressable>
-            ))}
-          </View>
-          <View style={styles.nativeDayNavigator}>
+          {isPhoneWeb ? null : viewToggle}
+          <View style={[styles.nativeDayNavigator, isPhoneWeb && styles.phoneDayNavigator]}>
             {viewMode === 'week' ? (
-              <Pressable style={styles.nativeDayArrow} onPress={() => navigateMobileWeek(-1)} accessibilityRole="button" accessibilityLabel={t('agenda.previousWeek')}>
+              <Pressable style={[styles.nativeDayArrow, isPhoneWeb && styles.phoneDay]} onPress={() => navigateMobileWeek(-1)} accessibilityRole="button" accessibilityLabel={t('agenda.previousWeek')}>
                 <Ionicons name="chevron-back" size={21} color={colors.greySoft} />
               </Pressable>
             ) : null}
@@ -881,7 +899,7 @@ export default function AgendaScreen() {
               horizontal
               nestedScrollEnabled
               showsHorizontalScrollIndicator={false}
-              style={styles.nativeDaysStrip}
+              style={[styles.nativeDaysStrip, isPhoneWeb && styles.phoneDayNavigator]}
               contentContainerStyle={styles.nativeDaysContent}
               onLayout={(event) => setMonthStripWidth(event.nativeEvent.layout.width)}
             >
@@ -891,7 +909,7 @@ export default function AgendaScreen() {
                 return (
                   <Pressable
                     key={day.toISOString()}
-                    style={[styles.nativeDay, isSelected && styles.nativeDaySelected]}
+                    style={[styles.nativeDay, isPhoneWeb && styles.phoneDay, isSelected && styles.nativeDaySelected]}
                     onPress={() => {
                       setSelectedDate(day);
                       if (day.getMonth() !== visibleMonth.getMonth() || day.getFullYear() !== visibleMonth.getFullYear()) {
@@ -909,15 +927,15 @@ export default function AgendaScreen() {
               })}
             </ScrollView>
             {viewMode === 'week' ? (
-              <Pressable style={styles.nativeDayArrow} onPress={() => navigateMobileWeek(1)} accessibilityRole="button" accessibilityLabel={t('agenda.nextWeek')}>
+              <Pressable style={[styles.nativeDayArrow, isPhoneWeb && styles.phoneDay]} onPress={() => navigateMobileWeek(1)} accessibilityRole="button" accessibilityLabel={t('agenda.nextWeek')}>
                 <Ionicons name="chevron-forward" size={21} color={colors.greySoft} />
               </Pressable>
             ) : null}
           </View>
         </View>
 
-        <Text style={styles.nativeSelectedDate}>{selectedDate.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' })}</Text>
-        <View style={styles.nativeTimelineFrame}>
+        {isPhoneWeb ? <View style={styles.phoneDateRow}>{selectedDateTitle}{viewToggle}</View> : selectedDateTitle}
+        <View style={[styles.nativeTimelineFrame, isShortPhone && styles.phoneShortTimeline]}>
           {isLoading ? <ActivityIndicator color={colors.blueLight} /> : errorMessage ? <Text style={styles.errorText}>{errorMessage}</Text> : (
             <ScrollView ref={mobileTimelineRef} style={styles.nativeTimelineScroll} contentContainerStyle={{ height: timelineHeight }} nestedScrollEnabled showsVerticalScrollIndicator>
               <View style={[styles.nativeTimelineCanvas, { height: timelineHeight }]}>
@@ -958,14 +976,14 @@ export default function AgendaScreen() {
           )}
         </View>
 
-        <View style={styles.nativeActions}>
-          <Pressable style={[styles.nativeAction, styles.nativeExternalAction]} onPress={openAddExternalBooking}>
+        <View style={[styles.nativeActions, isPhoneWeb && styles.phoneActions]}>
+          <Pressable style={[styles.nativeAction, isPhoneWeb && styles.phoneAction, styles.nativeExternalAction]} onPress={openAddExternalBooking}>
             <Ionicons name="calendar-outline" size={22} color={colors.blueLight} /><Text style={[styles.nativeActionText, { color: colors.blueLight }]} numberOfLines={1}>{t('agenda.externalShort')}</Text>
           </Pressable>
-          {!activePitch?.player_booking_paused ? <Pressable style={[styles.nativeAction, styles.nativeBlockAction, selectedDayIsPast && styles.actionDisabled]} onPress={openBlockSlot} disabled={selectedDayIsPast}>
+          {!activePitch?.player_booking_paused ? <Pressable style={[styles.nativeAction, isPhoneWeb && styles.phoneAction, styles.nativeBlockAction, selectedDayIsPast && styles.actionDisabled]} onPress={openBlockSlot} disabled={selectedDayIsPast}>
             <Ionicons name="ban-outline" size={22} color={colors.grey} /><Text style={[styles.nativeActionText, { color: colors.grey }]}>{t('agenda.blockShort')}</Text>
           </Pressable> : null}
-          <Pressable style={[styles.nativeAction, styles.nativePartyAction]} onPress={openAddParty}>
+          <Pressable style={[styles.nativeAction, isPhoneWeb && styles.phoneAction, styles.nativePartyAction]} onPress={openAddParty}>
             <Ionicons name="people-outline" size={22} color={colors.pink} /><Text style={[styles.nativeActionText, { color: colors.pink }]}>{t('agenda.partyShort')}</Text>
           </Pressable>
         </View>
@@ -2025,6 +2043,21 @@ const makeStyles = (colors: AppColors) =>
       fontSize: 12,
       fontWeight: '600',
     },
+    phoneHeader: { height: 44, marginBottom: 2 },
+    phoneShortContent: { flex: 0, paddingBottom: 12 },
+    phoneShortTimeline: { flexGrow: 0, flexShrink: 0, flexBasis: 'auto', height: 300 },
+    phoneTitleRow: { minHeight: 40, marginBottom: 6 },
+    phoneTitle: { fontSize: 24 },
+    phonePitchWrap: { marginBottom: 6 },
+    phonePitchControl: { minHeight: 44 },
+    phoneDayNavigator: { height: 60 },
+    phoneDay: { height: 58 },
+    phoneDateRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10, marginBottom: 6 },
+    phoneSelectedDate: { flexShrink: 1, fontSize: 16, marginTop: 0, marginBottom: 0 },
+    phoneViewToggle: { alignSelf: 'center', marginBottom: 0 },
+    phoneViewButton: { minWidth: 58, height: 30, paddingHorizontal: 8 },
+    phoneActions: { gap: 6 },
+    phoneAction: { height: 46, flexDirection: 'row', gap: 6 },
     screenContent: {
       paddingTop: 4,
     },

@@ -707,9 +707,10 @@ function makeStyles(width: number) {
     panelSubtitle: { marginTop: 4, color: colors.greyDark, fontSize: 11 },
     noRevenue: { marginVertical: 10, color: colors.greyDark, fontSize: 12 },
     pitchRows: { gap: 14, marginTop: 4 },
-    pitchRow: { flexDirection: width >= 720 ? 'row' : 'column', alignItems: width >= 720 ? 'center' : 'stretch', gap: 11 },
+    pitchRow: { flexDirection: width >= 720 ? 'row' : 'column', alignItems: width >= 720 ? 'center' : 'stretch', gap: width >= 720 ? 11 : 6 },
     pitchName: { width: width >= 720 ? 180 : '100%', color: colors.grey, fontSize: 12, fontWeight: '600' },
-    track: { flex: 1, width: '100%', height: 8, overflow: 'hidden', borderRadius: 9, backgroundColor: '#1B303D' },
+    // Stacked on a phone, a fractional flex would squash the bar to nothing.
+    track: { ...(width >= 720 ? { flex: 1 } : null), width: '100%', height: 8, overflow: 'hidden', borderRadius: 9, backgroundColor: '#1B303D' },
     trackFill: { height: '100%', borderRadius: 9, backgroundColor: colors.blue },
     pitchRevenue: { minWidth: 78, color: colors.white, textAlign: width >= 720 ? 'right' : 'left', fontSize: 12, fontWeight: '700', fontVariant: ['tabular-nums'] },
     outcomeRateRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 11 },

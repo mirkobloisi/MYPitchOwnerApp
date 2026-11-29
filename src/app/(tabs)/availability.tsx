@@ -445,6 +445,9 @@ export default function AvailabilityScreen() {
                             placeholder="08:00"
                             placeholderTextColor={colors.greyDark}
                             keyboardType="numbers-and-punctuation"
+                            // Phone browsers show the number pad; 930 or 1730 is formatted on leaving.
+                            inputMode={Platform.OS === 'web' ? 'numeric' : undefined}
+                          selectTextOnFocus
                             style={styles.timeInput}
                           />
                         </View>
@@ -459,6 +462,9 @@ export default function AvailabilityScreen() {
                             placeholder="12:00"
                             placeholderTextColor={colors.greyDark}
                             keyboardType="numbers-and-punctuation"
+                            // Phone browsers show the number pad; 930 or 1730 is formatted on leaving.
+                            inputMode={Platform.OS === 'web' ? 'numeric' : undefined}
+                          selectTextOnFocus
                             style={styles.timeInput}
                           />
                         </View>

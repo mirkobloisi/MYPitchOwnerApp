@@ -438,7 +438,7 @@ export default function BookingDetailsScreen() {
               <Text style={[styles.fieldLabel, styles.fieldLabelSpaced]}>
                 {t('bookingDetails.cancellationRequestReasonLabel')}
               </Text>
-              <Text style={styles.infoValue}>{cancellationRequest.reason}</Text>
+              <Text style={[styles.infoValue, styles.requestReason]}>{cancellationRequest.reason}</Text>
 
               <View style={styles.buttonRow}>
                 <View style={styles.buttonHalf}>
@@ -742,12 +742,19 @@ const makeStyles = (colors: AppColors) =>
       fontWeight: '700',
       marginTop: spacing.md,
     },
+    requestReason: {
+      textAlign: 'left',
+      marginLeft: 0,
+    },
+    // Side by side where there is room; one above the other on a phone.
     buttonRow: {
       flexDirection: 'row',
+      flexWrap: 'wrap',
       gap: spacing.sm,
       marginTop: spacing.lg,
     },
     buttonHalf: {
-      flex: 1,
+      flexGrow: 1,
+      flexBasis: 200,
     },
   });

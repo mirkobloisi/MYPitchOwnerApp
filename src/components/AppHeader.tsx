@@ -52,7 +52,7 @@ export default function AppHeader({
 
   return (
     <View>
-      <View style={[styles.header, isDesktop && !showBack && styles.desktopTabHeader, phoneTab && styles.phoneTabHeader]}>
+      <View style={[styles.header, isDesktop && !showBack && styles.desktopTabHeader, phoneTab && styles.phoneTabHeader, Platform.OS === 'web' && (showBack || phoneTab) && !subtitle && styles.detailHeaderAlone]}>
         {showBack ? (
           <AnimatedPressable
             pressedScale={0.9}
@@ -67,11 +67,11 @@ export default function AppHeader({
           <View style={[styles.headerSide, isDesktop && !showBack && styles.desktopTabHeaderSide, phoneTab && styles.desktopTabHeaderSide]} />
         )}
 
-        <Text numberOfLines={1} style={[styles.headerTitle, isDesktop && !showBack && styles.desktopTabTitle, phoneTab && styles.phoneTabTitle]}>
+        <Text numberOfLines={Platform.OS === 'web' && !isDesktop ? 2 : 1} style={[styles.headerTitle, showBack && styles.detailTitle, isDesktop && !showBack && styles.desktopTabTitle, phoneTab && styles.phoneTabTitle]}>
           {title}
         </Text>
 
-        <View style={[styles.headerSide, isDesktop && !showBack && styles.desktopTabHeaderSide, phoneTab && styles.desktopTabHeaderSide]}>
+        <View style={[styles.headerSide, styles.headerRight, isDesktop && !showBack && styles.desktopTabHeaderSide, phoneTab && styles.desktopTabHeaderSide]}>
           {showNotificationBell ? (
             <Pressable
               style={[styles.notificationButton, { backgroundColor: colors.card, borderColor: colors.border }]}
@@ -143,6 +143,10 @@ const makeStyles = (colors: AppColors) => StyleSheet.create({
     fontWeight: '900',
     textAlign: 'center',
   },
+  // The right side grows with its button, so a long title stops short of it.
+  headerRight: { width: 'auto', minWidth: 44 },
+  detailTitle: { paddingHorizontal: 8 },
+  detailHeaderAlone: { marginBottom: 14 },
   desktopTabHeader: { marginTop: 0 },
   phoneTabHeader: { marginTop: 10 },
   phoneTabTitle: {

@@ -416,7 +416,7 @@ export default function WebAcademyDashboard({
   return (
     <Screen maxWidth={WIDE_CONTENT_MAX_WIDTH} contentStyle={[styles.screenContent, isPhoneLayout && styles.screenContentPhone]}>
       <View style={[styles.topHeader, width < 1280 && styles.topHeaderCompact, isPhoneLayout && styles.topHeaderPhone]}>
-        <Text style={[styles.pageTitle, isPhoneLayout && styles.pageTitlePhone]}>{t('academy.title')}</Text>
+        <Text style={[styles.pageTitle, isPhoneLayout && styles.pageTitlePhone, isPhoneLayout && !isOverview && styles.pageTitleInline]}>{t('academy.title')}</Text>
         {isOverview ? (
           <>
             <View style={[styles.headerPickerWrap, isPhoneLayout && styles.phoneFullWidth]}>
@@ -485,7 +485,7 @@ export default function WebAcademyDashboard({
           </Pressable>
         ) : null}
         {/* With no team yet the empty state below already offers the same button. */}
-        {isPhoneLayout && academies.length > 0 && !createForm.visible ? createButton : null}
+        {isPhoneLayout && isOverview && academies.length > 0 && !createForm.visible ? createButton : null}
       </View>
 
       {showSearch && isOverview ? (
@@ -745,7 +745,7 @@ function AcademyCard({ academy, loading, styles, colors, t, manageLabel, onManag
           )}
           <View style={styles.academyTitleBlock}>
             <View style={styles.academyNameLine}>
-              <Text style={styles.academyName} numberOfLines={1}>{academy.name}</Text>
+              <Text style={styles.academyName} numberOfLines={2}>{academy.name}</Text>
               {academy.is_main ? <Ionicons name="trophy" size={15} color={colors.yellow} /> : null}
               {!academy.is_active ? <Text style={styles.pausedBadge}>{t('academy.dashboardPaused')}</Text> : null}
             </View>
@@ -997,6 +997,7 @@ function makeStyles(colors: AppColors) {
     screenContentPhone: { paddingHorizontal: 16, paddingBottom: 24 },
     topHeaderPhone: { gap: 10, paddingTop: 14, paddingBottom: 12, borderBottomWidth: 0 },
     pageTitlePhone: { width: '100%', fontSize: 26, lineHeight: 32, marginRight: 0, paddingRight: 56 },
+    pageTitleInline: { width: 'auto', paddingRight: 4 },
     phoneFullWidth: { width: '100%' },
     phoneSeasonWrap: { flexGrow: 1, flexShrink: 1, flexBasis: 0, minWidth: 0 },
     headerPickerPhone: { width: '100%' },

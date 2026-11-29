@@ -263,7 +263,7 @@ export default function MatchForm({ visible, match, initialAcademyId, academies,
       width={920}
       footer={(
         <View style={styles.footer}>
-          {error ? <Text style={[ui.error, styles.footerError]} accessibilityRole="alert">{error}</Text> : <View style={styles.footerError} />}
+          {error ? <Text style={[ui.error, styles.footerError]} accessibilityRole="alert">{error}</Text> : <View style={styles.footerSpacer} />}
           <Button tone="outline" label={l.cancel} onPress={onClose} />
           <Button label={match ? l.saveChanges : l.saveMatch} icon="calendar" busy={busy} disabled={loadingPeople} onPress={() => { void save(); }} />
         </View>
@@ -442,4 +442,5 @@ const styles = StyleSheet.create({
   listContent: { gap: 6 },
   footer: { flexGrow: 1, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'flex-end', gap: 9 },
   footerError: { flexGrow: 1, flexShrink: 1, flexBasis: 200 },
+  footerSpacer: { flexGrow: 1 },
 });

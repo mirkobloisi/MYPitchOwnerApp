@@ -1,6 +1,6 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import React, { useMemo } from 'react';
-import { Image, StyleSheet, Text, View } from 'react-native';
+import React, { useMemo, useState } from 'react';
+import { Image, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 
 import AnimatedPressable from './AnimatedPressable';
 import { ageFromDateOfBirth } from '../lib/academyData';
@@ -78,9 +78,14 @@ export default function FamilyRoster({
   const colors = colorsOverride ?? themeColors;
   const styles = makeStyles(colors);
   const rows = useMemo(() => pairFamilies(players, guardians), [players, guardians]);
+  // In a narrow column (a phone, or half of an iPad) two names side by side are
+  // both cut short, so parents go underneath.
+  const [width, setWidth] = useState(0);
+  const windowWidth = useWindowDimensions().width;
+  const narrow = (width || windowWidth) < 460;
 
   return (
-    <View>
+    <View onLayout={(event) => setWidth(event.nativeEvent.layout.width)}>
       <View style={styles.modeRow}>
         <ModeChip
           styles={styles}
@@ -113,7 +118,8 @@ export default function FamilyRoster({
 
           return (
             <View key={row.player?.id ?? row.guardians[0].id} style={styles.row}>
-              <View style={styles.side}>
+              <View style={narrow ? styles.stack : styles.sides}>
+              <View style={narrow ? styles.stackPart : styles.side}>
                 {row.player ? (
                   <PersonChip
                     styles={styles}
@@ -124,19 +130,21 @@ export default function FamilyRoster({
                     icon="football-outline"
                     iconColor={colors.blueLight}
                   />
-                ) : (
+                ) : narrow ? null : (
                   <View style={styles.sidePlaceholder} />
                 )}
               </View>
 
-              <Ionicons
-                name="ellipse"
-                size={4}
-                color={colors.greyDark}
-                style={styles.connector}
-              />
+              {narrow ? null : (
+                <Ionicons
+                  name="ellipse"
+                  size={4}
+                  color={colors.greyDark}
+                  style={styles.connector}
+                />
+              )}
 
-              <View style={styles.side}>
+              <View style={[narrow ? styles.stackPart : styles.side, narrow && row.player && styles.stackParents]}>
                 {row.guardians.length > 0 ? (
                   row.guardians.map((guardian) => (
                     <PersonChip
@@ -150,9 +158,10 @@ export default function FamilyRoster({
                       iconColor={colors.greyDark}
                     />
                   ))
-                ) : (
+                ) : narrow ? null : (
                   <View style={styles.sidePlaceholder} />
                 )}
+              </View>
               </View>
 
               {onMemberAction ? (
@@ -198,7 +207,7 @@ function PersonChip({
         </View>
       )}
       <View style={styles.personText}>
-        <Text style={styles.personName} numberOfLines={1}>
+        <Text style={styles.personName} numberOfLines={2}>
           {name}
         </Text>
         {meta ? <Text style={styles.personMeta}>{meta}</Text> : null}
@@ -264,6 +273,23 @@ const makeStyles = (colors: AppColors) =>
       borderRadius: radius.lg,
       padding: spacing.sm,
       marginBottom: 8,
+    },
+    sides: {
+      flex: 1,
+      minWidth: 0,
+      flexDirection: 'row',
+      alignItems: 'center',
+    },
+    stack: {
+      flex: 1,
+      minWidth: 0,
+      gap: 8,
+    },
+    stackPart: {
+      gap: 6,
+    },
+    stackParents: {
+      paddingLeft: 38,
     },
     side: {
       flex: 1,

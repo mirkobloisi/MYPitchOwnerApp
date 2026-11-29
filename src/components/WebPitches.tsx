@@ -74,7 +74,7 @@ export default function WebPitches() {
                 <Ionicons name="close" size={16} color={colors.grey} />
               </Pressable> : null}
             </View>
-            <ScrollView style={styles.pitchListCompact} showsVerticalScrollIndicator keyboardShouldPersistTaps="handled">
+            <ScrollView horizontal contentContainerStyle={styles.pitchListCompact} showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled">
               {visiblePitches.map((pitch) => (
                 <Pressable
                   key={pitch.id}
@@ -82,7 +82,7 @@ export default function WebPitches() {
                   accessibilityLabel={pitch.name}
                   accessibilityState={{ selected: pitch.id === selectedPitch?.id }}
                   onPress={() => setPreviewId(pitch.id)}
-                  style={[styles.pitchRow, pitch.id === selectedPitch?.id && styles.pitchRowSelected]}
+                  style={[styles.pitchRow, styles.pitchRowCompact, visiblePitches.length === 1 && styles.pitchRowOnly, pitch.id === selectedPitch?.id && styles.pitchRowSelected]}
                 >
                   <View style={styles.listPhoto}><PitchPhoto key={pitch.image_urls?.[0] ?? 'empty'} uri={pitch.image_urls?.[0]} label={pitch.name} /></View>
                   <View style={styles.listInfo}>
@@ -341,9 +341,11 @@ const styles = StyleSheet.create({
   searchInput: { flex: 1, minWidth: 0, color: colors.white, fontSize: 14, paddingVertical: 10 },
   clearSearch: { padding: 4 },
   pitchList: { flex: 1, minHeight: 0 },
-  pitchListCompact: { maxHeight: 230 },
+  pitchListCompact: { flexGrow: 1, gap: 8, paddingHorizontal: 8, paddingBottom: 8 },
   pitchRow: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 10, marginBottom: 8, borderRadius: 4, borderWidth: 1, borderColor: 'transparent' },
   pitchRowSelected: { borderColor: colors.blueLight, backgroundColor: colors.blueSoft, borderRadius: 4 },
+  pitchRowCompact: { width: 248, marginBottom: 0, borderColor: colors.border },
+  pitchRowOnly: { width: 'auto', flexGrow: 1 },
   listPhoto: { width: 62, height: 76, borderRadius: 5, overflow: 'hidden' },
   listInfo: { flex: 1, minWidth: 0, gap: 4 },
   listName: { color: colors.white, fontSize: 13, fontWeight: '600' },

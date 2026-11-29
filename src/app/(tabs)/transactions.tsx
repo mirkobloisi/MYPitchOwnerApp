@@ -173,11 +173,13 @@ export default function TransactionsScreen() {
                 ) : null}
               </View>
 
-              <Text style={styles.rowAmount}>
-                €{Number(payout.amount).toFixed(2)}
-              </Text>
-
-              <StatusBadge label={meta.label} tone={meta.tone} />
+              {/* Stacked, so a long status never squeezes the date on a phone. */}
+              <View style={styles.rowRight}>
+                <Text style={styles.rowAmount}>
+                  €{Number(payout.amount).toFixed(2)}
+                </Text>
+                <StatusBadge label={meta.label} tone={meta.tone} />
+              </View>
             </View>
           );
         })
@@ -236,6 +238,10 @@ const makeStyles = (colors: AppColors) =>
     },
     rowLeft: {
       flex: 1,
+    },
+    rowRight: {
+      alignItems: 'flex-end',
+      gap: 6,
     },
     rowDate: {
       color: colors.white,

@@ -670,8 +670,7 @@ function SessionRowView({
 
       <View style={styles.rowInfo}>
         <Text style={styles.rowTitle}>
-          {session.title}
-          {session.opponent ? ` · ${session.opponent}` : ''}
+          {[session.title, session.opponent].filter(Boolean).join(' · ')}
         </Text>
         <Text style={styles.rowMeta}>
           {[

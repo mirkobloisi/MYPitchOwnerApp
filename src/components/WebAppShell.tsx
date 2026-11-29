@@ -29,6 +29,9 @@ const NAV_ITEMS: { name: string; href: string; labelKey: string; icon: IconName 
   { name: 'profile', href: '/profile', labelKey: 'nav.profile', icon: 'person-circle-outline' },
 ];
 const PRIMARY_NAV_NAMES = new Set(['agenda', 'availability', 'academy']);
+// Phone pages whose top right corner is free for the floating bell. The Agenda
+// has its own, and detail pages keep their own buttons there.
+const BELL_PAGES = new Set(['/academy', '/availability', '/pitches', '/stats', '/profile', '/transactions']);
 
 /**
  * A detail screen reached from a tab (a booking, an academy's own page)
@@ -60,7 +63,6 @@ export default function WebAppShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const isWeeklineDesktop = isDesktop;
   const isWeeklineWeb = Platform.OS === 'web';
-  const isCompactAgenda = !isDesktop && pathname === '/agenda';
   const router = useRouter();
   const { unread } = useAcademyRealtime();
   const { pitchOwner, canUseTab } = useAuth();
@@ -73,7 +75,23 @@ export default function WebAppShell({ children }: { children: ReactNode }) {
   useEffect(() => {
     setIsInboxOpen(false);
     setIsMoreOpen(false);
+    setPageScrolled(false);
   }, [pathname]);
+  // The floating bell on a phone steps aside once the page is scrolled, so it
+  // never sits on top of what the owner is reading or tapping.
+  const [pageScrolled, setPageScrolled] = useState(false);
+  useEffect(() => {
+    if (Platform.OS !== 'web') return;
+    const onScroll = (event: Event) => {
+      const page = event.target as HTMLElement | null;
+      // Only the page itself counts, not a short list scrolling inside it.
+      if (!page || typeof page.scrollTop !== 'number' || page.clientHeight < window.innerHeight * 0.6) return;
+      if (page.scrollHeight <= page.clientHeight) return;
+      setPageScrolled(page.scrollTop > 24);
+    };
+    document.addEventListener('scroll', onScroll, true);
+    return () => document.removeEventListener('scroll', onScroll, true);
+  }, []);
   const { colors } = useAppTheme();
   const shellColors = isWeeklineWeb ? weeklineColors : colors;
   const themed = useMemo(() => makeStyles(shellColors), [shellColors]);
@@ -239,7 +257,7 @@ export default function WebAppShell({ children }: { children: ReactNode }) {
 
       {!isDesktop && isMoreOpen ? <MoreMenu items={moreNavItems} label={t} activePath={effectivePath} onNavigate={(href) => { setIsMoreOpen(false); router.replace(href as any); }} /> : null}
 
-      {!isDesktop && !isCompactAgenda && canSeeInbox ? (
+      {!isDesktop && BELL_PAGES.has(pathname) && !pageScrolled && canSeeInbox ? (
         <Pressable
           style={styles.notificationButton}
           onPress={() => setIsInboxOpen(true)}
@@ -349,6 +367,7 @@ function NavItem({
         ) : null}
       </View>
       <Text
+        numberOfLines={isDesktop ? undefined : 1}
         style={[
           isDesktop ? themed.sidebarLabel : themed.bottomLabel,
           isDesktop && weekline && styles.weeklineNavText,
@@ -672,7 +691,11 @@ const makeStyles = (colors: AppColors) =>
       borderTopColor: colors.border,
     },
     bottomItem: {
-      flex: 1,
+      flexGrow: 1,
+      flexShrink: 1,
+      flexBasis: 'auto',
+      minWidth: 0,
+      paddingHorizontal: 2,
       alignItems: 'center',
       justifyContent: 'center',
       gap: 2,
