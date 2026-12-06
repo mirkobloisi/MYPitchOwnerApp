@@ -211,7 +211,7 @@ export default function TrainingsTab({ academies, directory, pitches, trainings,
         onSaved={({ created, count, skipped }) => {
           setFormOpen(false);
           setNotice(created
-            ? skipped ? fill(l.trainingCreatedSkipped, { count, skipped }) : fill(l.trainingCreated, { count })
+            ? skipped ? fill(l.trainingCreatedSkipped, { count, skipped }) : count === 1 ? l.trainingCreatedOne : fill(l.trainingCreated, { count })
             : skipped ? fill(l.trainingSavedSkipped, { skipped }) : l.trainingSaved);
           setPeriod('upcoming');
           void onChanged();
@@ -234,7 +234,7 @@ export default function TrainingsTab({ academies, directory, pitches, trainings,
         ) : detailsPeriod === 'past' || detailsStarted ? undefined : (
           <>
             <Button tone="danger" label={l.deleteTraining} onPress={() => setConfirmDelete(true)} />
-            <Button label={l.edit} icon="create-outline" onPress={() => { setNotice(''); setEditing(details); setFormOpen(true); setDetailsId(null); }} />
+            <Button label={l.editTraining} icon="create-outline" onPress={() => { setNotice(''); setEditing(details); setFormOpen(true); setDetailsId(null); }} />
           </>
         ) : undefined}
       >
