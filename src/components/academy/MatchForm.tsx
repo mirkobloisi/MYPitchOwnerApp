@@ -24,33 +24,38 @@ const WebInput = 'input' as any;
 const WebSelect = 'select' as any;
 const WebOption = 'option' as any;
 
-const webField = {
+export const webField = {
   width: '100%', height: 44, boxSizing: 'border-box', border: `1px solid ${colors.border}`, borderRadius: 8,
   background: colors.backgroundSoft, color: colors.white, padding: '0 12px', fontSize: 14.5, fontFamily: 'inherit', colorScheme: 'dark',
 };
 
-const QUARTERS = Array.from({ length: 96 }, (_, index) => index * 15);
-const MAPS_LINK = /^https?:\/\/(maps\.app\.goo\.gl|goo\.gl\/maps|maps\.google\.[a-z.]+|([a-z0-9-]+\.)?google\.[a-z.]+\/maps)(\/|\?|$)/i;
+export const QUARTERS = Array.from({ length: 96 }, (_, index) => index * 15);
+export const MAPS_LINK = /^https?:\/\/(maps\.app\.goo\.gl|goo\.gl\/maps|maps\.google\.[a-z.]+|([a-z0-9-]+\.)?google\.[a-z.]+\/maps)(\/|\?|$)/i;
+
+/** The standard reminder times, plus any older one a saved match already uses. */
+export function reminderChoices(selected: number[]): number[] {
+  return [...new Set([...REMINDER_OFFSETS, ...selected])].sort((a, b) => a - b);
+}
 
 export function reminderLabel(l: AcademyHubLabels, offset: number) {
   return l[`r${offset}` as keyof AcademyHubLabels] ?? String(offset);
 }
 
-function dateValue(date: Date) {
+export function dateValue(date: Date) {
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
 }
 
-function clock(minutes: number) {
+export function clock(minutes: number) {
   return `${String(Math.floor(minutes / 60) % 24).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`;
 }
 
-function atMinutes(day: string, minutes: number): Date | null {
+export function atMinutes(day: string, minutes: number): Date | null {
   const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(day);
   if (!match) return null;
   return new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]), Math.floor(minutes / 60), minutes % 60);
 }
 
-function mapsPlaceName(link: string) {
+export function mapsPlaceName(link: string) {
   try {
     const url = new URL(link);
     const place = url.pathname.match(/\/maps\/place\/([^/]+)/)?.[1];
@@ -401,7 +406,7 @@ export default function MatchForm({ visible, match, initialAcademyId, academies,
             <Text style={[ui.label, styles.noMargin]}>{l.reminders}</Text>
             <Text style={ui.hint}>{l.remindersHint}</Text>
             <View style={ui.chipRow}>
-              {REMINDER_OFFSETS.map((offset) => {
+              {reminderChoices(activeReminders).map((offset) => {
                 const active = activeReminders.includes(offset);
                 return (
                   <Chip

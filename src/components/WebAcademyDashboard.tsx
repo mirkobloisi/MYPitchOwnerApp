@@ -25,6 +25,7 @@ import AssignmentsTab, { PeopleKind } from './academy/AssignmentsTab';
 import CoachInviteDialog from './academy/CoachInviteDialog';
 import CommunicationTab, { CommunicationView } from './academy/CommunicationTab';
 import MatchesTab, { MatchIntent } from './academy/MatchesTab';
+import TrainingsTab from './academy/TrainingsTab';
 import type { PublicTeam } from './academy/MatchForm';
 import { useTranslation } from '../i18n/LanguageContext';
 import { useAuth } from '../lib/auth';
@@ -40,9 +41,11 @@ import {
   DirectoryCoach,
   EMPTY_DIRECTORY,
   HubMatch,
+  HubTraining,
   TeamDirectory,
   VenuePitch,
   fetchHubMatches,
+  fetchHubTrainings,
   fetchMatchPeople,
   fetchTeamDirectory,
   fetchVenuePitches,
@@ -81,12 +84,13 @@ type Props = {
   onOpenGuide?: () => void;
 };
 
-type AcademyArea = 'overview' | 'assignments' | 'matches' | 'communication';
+type AcademyArea = 'overview' | 'assignments' | 'matches' | 'trainings' | 'communication';
 
 const AREAS: { key: AcademyArea; icon: keyof typeof Ionicons.glyphMap; label: keyof AcademyHubLabels }[] = [
   { key: 'overview', icon: 'aperture-outline', label: 'tabOverview' },
   { key: 'assignments', icon: 'people-outline', label: 'tabAssignments' },
   { key: 'matches', icon: 'calendar-outline', label: 'tabMatches' },
+  { key: 'trainings', icon: 'fitness-outline', label: 'tabTrainings' },
   { key: 'communication', icon: 'chatbubbles-outline', label: 'tabCommunication' },
 ];
 
@@ -158,6 +162,7 @@ export default function WebAcademyDashboard({
 
   const [directory, setDirectory] = useState<TeamDirectory>(EMPTY_DIRECTORY);
   const [matches, setMatches] = useState<HubMatch[]>([]);
+  const [trainings, setTrainings] = useState<HubTraining[]>([]);
   const [pitches, setPitches] = useState<VenuePitch[]>([]);
   const [publicTeams, setPublicTeams] = useState<PublicTeam[]>([]);
   const [conversations, setConversations] = useState<Conversation[]>([]);
@@ -199,13 +204,15 @@ export default function WebAcademyDashboard({
     if (!ownerId || !academyKey) {
       setDirectory(EMPTY_DIRECTORY);
       setMatches([]);
+      setTrainings([]);
       setIsLoadingHub(false);
       return;
     }
     try {
-      const [people, fixtures, venues, conversationRows, noticeRows] = await Promise.all([
+      const [people, fixtures, sessionsList, venues, conversationRows, noticeRows] = await Promise.all([
         fetchTeamDirectory(ownerId),
         fetchHubMatches(academyKey.split(',')),
+        fetchHubTrainings(academyKey.split(',')),
         fetchVenuePitches(ownerId),
         fetchConversations(),
         fetchNotices(),
@@ -213,6 +220,7 @@ export default function WebAcademyDashboard({
       if (request !== hubRequest.current) return;
       setDirectory(people);
       setMatches(fixtures);
+      setTrainings(sessionsList);
       setPitches(venues);
       setConversations(collapseToOnePerConversation(conversationRows).filter((row) => row.message_count > 0));
       setNotices(noticeRows);
@@ -260,6 +268,10 @@ export default function WebAcademyDashboard({
   const upcoming = seasonMatches.filter((row) => new Date(row.ends_at).getTime() >= now).slice(0, 3);
   const played = seasonMatches.filter((row) => new Date(row.ends_at).getTime() < now).reverse().slice(0, 3);
   const upcomingCount = academyMatches.filter((row) => new Date(row.ends_at).getTime() >= now).length;
+  const upcomingTrainings = trainings
+    .filter((row) => row.academy_id === selectedId && new Date(row.ends_at).getTime() >= now)
+    .sort((a, b) => a.starts_at.localeCompare(b.starts_at))
+    .slice(0, 3);
 
   // Coaches picked for this academy's matches in the next seven days.
   const weekKey = academyMatches
@@ -567,6 +579,17 @@ export default function WebAcademyDashboard({
             onChanged={loadHub}
           />
         </View>
+      ) : section === 'trainings' ? (
+        <View style={styles.tabBody}>
+          <TrainingsTab
+            academies={sortedAcademies}
+            directory={directory}
+            pitches={pitches}
+            trainings={trainings}
+            loading={isLoadingHub}
+            onChanged={loadHub}
+          />
+        </View>
       ) : section === 'communication' && ownerId ? (
         <View style={styles.tabBody}>
           <CommunicationTab ownerId={ownerId} academies={sortedAcademies} directory={directory} initialView={communicationView} />
@@ -640,6 +663,18 @@ export default function WebAcademyDashboard({
               onViewAll={() => showMatches({ type: 'past' })}
               onSession={(session) => showMatches({ type: 'open', matchId: session.id })}
               onEnterResult={(session) => showMatches({ type: 'result', matchId: session.id })}
+            />
+            <TrainingsPanel
+              title={l.nextTrainings}
+              trainings={upcomingTrainings}
+              emptyText={l.noUpcomingTrainings}
+              fallbackTitle={l.trainingFallbackTitle}
+              noConfirmationText={l.noConfirmationNeeded}
+              viewAllText={t('academy.dashboardViewAll')}
+              styles={styles}
+              colors={colors}
+              loading={isLoadingHub}
+              onOpen={() => showSection('trainings')}
             />
           </View>
 
@@ -879,6 +914,43 @@ function MatchSessionRow({ session, academyName, academyLogoUrl, opponentAcademi
         <Ionicons name="chevron-forward" size={17} color={colors.grey} />
       </Pressable>
     </View>
+  );
+}
+
+/** The nearest trainings of the selected academy; the full list lives in the Trainings tab. */
+function TrainingsPanel({ title, trainings, emptyText, fallbackTitle, noConfirmationText, viewAllText, styles, colors, loading, onOpen }: {
+  title: string; trainings: HubTraining[]; emptyText: string; fallbackTitle: string; noConfirmationText: string; viewAllText: string;
+  styles: ReturnType<typeof makeStyles>; colors: AppColors; loading: boolean; onOpen: () => void;
+}) {
+  return (
+    <Panel styles={styles} colors={colors} style={styles.matchPanel}>
+      <View style={styles.panelHeading}>
+        <Text style={styles.panelTitle}>{title}</Text>
+        <View style={styles.panelHeadingActions}>
+          <Pressable onPress={onOpen} accessibilityRole="button"><Text style={styles.textAction}>{viewAllText}</Text></Pressable>
+        </View>
+      </View>
+      {loading ? <ActivityIndicator color={colors.blueLight} style={styles.panelLoading} /> : trainings.length === 0 ? (
+        <View style={styles.emptyMatch}><View style={styles.emptyIconSmall}><Ionicons name="fitness-outline" size={18} color={colors.blueLight} /></View><Text style={styles.emptyMessage}>{emptyText}</Text></View>
+      ) : trainings.map((training) => {
+        const parts = matchDateParts(training.starts_at);
+        const place = training.location_name?.trim();
+        return (
+          <View key={training.id} style={styles.matchRow}>
+            <Pressable onPress={onOpen} style={({ hovered, pressed }: any) => [styles.matchRowMain, hovered && styles.matchRowHovered, pressed && styles.pressed]}>
+              <View style={styles.matchDateBlock}><Text style={styles.matchDay}>{parts.day}</Text><Text style={styles.matchDate}>{parts.date}</Text><Text style={styles.matchTime}>{parts.time}</Text></View>
+              <View style={styles.matchDivider} />
+              <View style={styles.matchMain}>
+                <Text style={styles.teamName} numberOfLines={1}>{training.title?.trim() || fallbackTitle}</Text>
+                {place ? <Text style={styles.matchTime} numberOfLines={1}>{place}</Text> : null}
+              </View>
+              {training.requires_confirmation ? null : <View style={styles.matchStatus}><Text style={styles.matchStatusText}>{noConfirmationText}</Text></View>}
+              <Ionicons name="chevron-forward" size={17} color={colors.grey} />
+            </Pressable>
+          </View>
+        );
+      })}
+    </Panel>
   );
 }
 

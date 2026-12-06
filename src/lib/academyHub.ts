@@ -4,9 +4,9 @@ import { supabase } from './supabase';
 
 const academy = () => supabase.schema('academy');
 
-/** The reminder times an owner can choose, in minutes before kick-off. */
-export const REMINDER_OFFSETS = [2880, 1440, 300, 240, 180, 120, 60, 30, 20, 10, 0] as const;
-export const MAX_REMINDERS = 2;
+/** The reminder times an owner can choose for a match or training, in minutes before it starts. */
+export const REMINDER_OFFSETS = [0, 60, 120, 1440, 2880, 4320, 5760, 7200] as const;
+export const MAX_REMINDERS = 3;
 
 export type PendingEnrolment = { enrolment_id: string; academy_id: string };
 
@@ -260,4 +260,99 @@ export async function sendAnnouncement(input: {
     target_recipient_ids: input.recipientIds,
   });
   if (error) throw new Error(error.message);
+}
+
+/* ------------------------------------------------------------------ */
+/* Trainings                                                           */
+/* ------------------------------------------------------------------ */
+
+export type HubTraining = {
+  id: string;
+  academy_id: string;
+  title: string | null;
+  starts_at: string;
+  ends_at: string;
+  location_name: string | null;
+  maps_url: string | null;
+  notes: string | null;
+  pitch_id: string | null;
+  series_id: string | null;
+  requires_confirmation: boolean;
+  announced_at: string | null;
+};
+
+const TRAINING_COLUMNS =
+  'id, academy_id, title, starts_at, ends_at, location_name, maps_url, notes, pitch_id, series_id, requires_confirmation, announced_at';
+
+export async function fetchHubTrainings(academyIds: string[]): Promise<HubTraining[]> {
+  if (!academyIds.length) return [];
+  const { data, error } = await academy()
+    .from('sessions')
+    .select(TRAINING_COLUMNS)
+    .in('academy_id', academyIds)
+    .eq('kind', 'training')
+    .eq('is_cancelled', false)
+    .order('starts_at', { ascending: true });
+  if (error) throw new Error(error.message);
+  return (data ?? []) as HubTraining[];
+}
+
+export type TrainingInput = {
+  sessionId: string | null;
+  academyId: string;
+  startsAt: string;
+  endsAt: string;
+  pitchId: string | null;
+  locationName: string | null;
+  mapsUrl: string | null;
+  title: string;
+  notes: string;
+  playerIds: string[];
+  coachIds: string[];
+  requiresConfirmation: boolean;
+  reminders: number[];
+  /** New trainings only: null = once, otherwise every this many weeks. */
+  repeatEveryWeeks: number | null;
+  repeatUntil: string | null;
+  openEnded: boolean;
+  /** Edits only: this training, or this one and every later one in its series. */
+  applyTo: 'this' | 'following';
+};
+
+export type TrainingResult = {
+  created?: number;
+  notified: number;
+  skipped: string[];
+  series_id: string | null;
+};
+
+/** Creates a training or a series, or edits one. The database books the pitch and tells the parents on time. */
+export async function saveHubTraining(input: TrainingInput): Promise<TrainingResult> {
+  const { data, error } = await academy().rpc('save_training', {
+    p_session_id: input.sessionId,
+    p_academy_id: input.academyId,
+    p_starts_at: input.startsAt,
+    p_ends_at: input.endsAt,
+    p_pitch_id: input.pitchId,
+    p_location_name: input.locationName,
+    p_maps_url: input.mapsUrl,
+    p_title: input.title.trim(),
+    p_notes: input.notes.trim(),
+    p_player_ids: input.playerIds,
+    p_coach_ids: input.coachIds,
+    p_requires_confirmation: input.requiresConfirmation,
+    p_reminder_offsets: input.reminders,
+    p_repeat_every_weeks: input.repeatEveryWeeks,
+    p_repeat_until: input.repeatUntil,
+    p_open_ended: input.openEnded,
+    p_apply_to: input.applyTo,
+  });
+  if (error) throw new Error(error.message);
+  return data as TrainingResult;
+}
+
+export async function deleteHubTrainings(sessionId: string, scope: 'this' | 'following'): Promise<{ deleted: number }> {
+  const { data, error } = await academy().rpc('delete_trainings', { p_session_id: sessionId, p_scope: scope });
+  if (error) throw new Error(error.message);
+  return data as { deleted: number };
 }
