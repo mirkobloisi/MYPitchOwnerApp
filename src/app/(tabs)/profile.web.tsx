@@ -13,6 +13,7 @@ import {
   useWindowDimensions,
 } from 'react-native';
 
+import DeleteAccountDialog from '../../components/DeleteAccountDialog';
 import Screen from '../../components/Screen';
 import { AppLanguage, LANGUAGE_OPTIONS, useLanguage } from '../../i18n/LanguageContext';
 import { useAuth } from '../../lib/auth';
@@ -33,6 +34,8 @@ const copy = {
     editProfile: 'Edit profile', accountSettings: 'Account settings', account: 'Account',
     personalDetails: 'Personal details', personalHint: 'Name and account information',
     passwordSecurity: 'Password & security', passwordHint: 'Keep your account secure',
+    privacy: 'Privacy policy', privacyHint: 'How your data is handled',
+    deleteAccount: 'Delete account', deleteHint: 'Close your account and delete your data',
     languageHint: 'Choose your workspace language', currentLanguage: 'Current language',
     contact: 'Contact MYPitch', emailSupport: 'Email support', whatsapp: 'WhatsApp',
     help: 'Need a hand with your workspace? Contact our support team and we’ll help you get moving.',
@@ -52,6 +55,8 @@ const copy = {
     editProfile: 'Επεξεργασία προφίλ', accountSettings: 'Ρυθμίσεις λογαριασμού', account: 'Λογαριασμός',
     personalDetails: 'Προσωπικά στοιχεία', personalHint: 'Όνομα και στοιχεία λογαριασμού',
     passwordSecurity: 'Κωδικός και ασφάλεια', passwordHint: 'Προστατέψτε τον λογαριασμό σας',
+    privacy: 'Πολιτική απορρήτου', privacyHint: 'Πώς διαχειριζόμαστε τα δεδομένα σας',
+    deleteAccount: 'Διαγραφή λογαριασμού', deleteHint: 'Κλείστε τον λογαριασμό και διαγράψτε τα δεδομένα σας',
     languageHint: 'Επιλέξτε γλώσσα', currentLanguage: 'Τρέχουσα γλώσσα',
     contact: 'Επικοινωνία με MYPitch', emailSupport: 'Υποστήριξη email', whatsapp: 'WhatsApp',
     help: 'Χρειάζεστε βοήθεια; Επικοινωνήστε με την ομάδα υποστήριξης.',
@@ -71,6 +76,8 @@ const copy = {
     editProfile: 'Изменить профиль', accountSettings: 'Настройки аккаунта', account: 'Аккаунт',
     personalDetails: 'Личные данные', personalHint: 'Имя и данные аккаунта',
     passwordSecurity: 'Пароль и безопасность', passwordHint: 'Защитите свой аккаунт',
+    privacy: 'Политика конфиденциальности', privacyHint: 'Как мы обращаемся с вашими данными',
+    deleteAccount: 'Удалить аккаунт', deleteHint: 'Закрыть аккаунт и удалить свои данные',
     languageHint: 'Выберите язык', currentLanguage: 'Текущий язык',
     contact: 'Связаться с MYPitch', emailSupport: 'Поддержка по email', whatsapp: 'WhatsApp',
     help: 'Нужна помощь? Свяжитесь с нашей службой поддержки.',
@@ -96,6 +103,7 @@ export default function ProfileWebScreen() {
   const pitchOwner = isStaff ? null : workspaceOwner;
   const c = copy[language] ?? copy.en;
   const [dialog, setDialog] = useState<Dialog>(null);
+  const [deleting, setDeleting] = useState(false);
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
   const [currentPassword, setCurrentPassword] = useState('');
@@ -210,6 +218,8 @@ export default function ProfileWebScreen() {
             <SettingsRow icon="person-outline" title={c.personalDetails} subtitle={c.personalHint} onPress={() => openDialog('details')} />
             <SettingsRow icon="lock-closed-outline" title={c.passwordSecurity} subtitle={c.passwordHint} onPress={() => openDialog('password')} />
             {!isStaff ? <SettingsRow icon="people-outline" title={t('team.title')} subtitle={t('team.profileHint')} onPress={() => router.push('/team' as any)} /> : null}
+            <SettingsRow icon="shield-checkmark-outline" title={c.privacy} subtitle={c.privacyHint} onPress={() => Linking.openURL(`/privacy?lang=${language}`)} />
+            <SettingsRow icon="trash-outline" title={c.deleteAccount} subtitle={c.deleteHint} onPress={() => setDeleting(true)} />
             <View style={styles.settingRow}>
               <View style={styles.rowIcon}><Ionicons name="language-outline" size={19} color={colors.blueLight} /></View>
               <View style={styles.rowCopy}>
@@ -250,6 +260,8 @@ export default function ProfileWebScreen() {
           <Text style={styles.buttonText}>{t('profile.logOut')}</Text>
         </Pressable>
       </View>
+
+      <DeleteAccountDialog visible={deleting} onClose={() => setDeleting(false)} />
 
       <Modal transparent visible={dialog !== null} animationType="fade" onRequestClose={() => !busy && setDialog(null)}>
         <Pressable style={styles.modalBackdrop} onPress={() => !busy && setDialog(null)}>

@@ -1,8 +1,9 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 import { Linking, StyleSheet, Text, View } from 'react-native';
 
 import AppButton from '../../components/AppButton';
+import DeleteAccountDialog from '../../components/DeleteAccountDialog';
 import Screen from '../../components/Screen';
 import { useTranslation } from '../../i18n/LanguageContext';
 import { useAuth } from '../../lib/auth';
@@ -18,11 +19,14 @@ export default function PendingScreen() {
   const { profile, pitchOwner, signOut } = useAuth();
   const { t } = useTranslation();
   const styles = useMemo(() => makeStyles(colors), [colors]);
+  const [deleting, setDeleting] = useState(false);
+  // Accounts made here can be deleted here; a player account belongs to the player app.
+  const ownerAccount = profile?.role === 'pitch_owner' || profile?.role === 'staff';
 
   const { title, message, icon, tone } = getStatusContent(profile?.role, pitchOwner?.status, t);
 
   return (
-    <Screen scroll={false} contentStyle={styles.screenContent}>
+    <Screen contentStyle={styles.screenContent}>
       <View style={[styles.iconCircle, tone === 'red' && styles.iconCircleRed]}>
         <Ionicons
           name={icon}
@@ -43,7 +47,13 @@ export default function PendingScreen() {
         <View style={styles.buttonSpacing}>
           <AppButton title={t('pending.logOut')} variant="ghost" onPress={signOut} />
         </View>
+        {ownerAccount ? (
+          <View style={styles.buttonSpacing}>
+            <AppButton title={t('profile.deleteAccountRequest')} variant="ghost" onPress={() => setDeleting(true)} />
+          </View>
+        ) : null}
       </View>
+      <DeleteAccountDialog visible={deleting} onClose={() => setDeleting(false)} />
     </Screen>
   );
 }

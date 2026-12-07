@@ -47,9 +47,9 @@ function AppGate() {
   // A parent opening their invite link has no MYPitch account at all — this
   // page must work signed out, same as login/signup.
   // A new staff member opening their invitation link has no account yet either.
-  // The forgot-password, reset-password and "this wasn't me" pages are opened
+  // The forgot-password, reset-password, "this wasn't me" and account-closure pages are opened
   // from emails, usually by someone who is signed out (or just got signed out).
-  const onRecoveryScreen = ['forgot-password', 'reset-password', 'secure-account'].includes(String(group));
+  const onRecoveryScreen = ['forgot-password', 'reset-password', 'secure-account', 'confirm-account-deletion'].includes(String(group));
   const onJoinScreen = onRecoveryScreen || ['join', 'join-staff'].includes(String(group));
   const secondSegment = String(segments[1] ?? '');
 
