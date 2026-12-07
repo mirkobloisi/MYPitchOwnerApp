@@ -15,6 +15,22 @@ import { supabase } from './supabase';
 import { withAbortableTimeout, withTimeout } from './withTimeout';
 
 const OWNER_DATA_QUERY_TIMEOUT_MS = 10000;
+const SESSION_CHECK_MS = 30000;
+
+/**
+ * A closed account keeps its token for up to an hour. Asking the server about it
+ * makes the sign-in library drop a session that no longer exists, which signs
+ * the screen out. A failed connection changes nothing.
+ */
+async function dropEndedSession() {
+  try {
+    const { data } = await supabase.auth.getSession();
+    // The token is passed in so the shared sign-in lock is not held while waiting.
+    if (data.session) await supabase.auth.getUser(data.session.access_token);
+  } catch (error) {
+    console.error('[auth] Could not check the session:', error);
+  }
+}
 
 export type PitchOwnerRecord = {
   id: string;
@@ -357,6 +373,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (typeof document !== 'undefined') {
       const onVisible = () => {
         if (document.visibilityState === 'visible' && isMounted) {
+          void dropEndedSession();
           refresh().catch((error) => {
             console.error('[auth] Failed to refresh on tab focus:', error);
           });
@@ -366,8 +383,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       removeVisibilityListener = () => document.removeEventListener('visibilitychange', onVisible);
     }
 
+    const sessionCheck = setInterval(() => {
+      if (typeof document === 'undefined' || document.visibilityState === 'visible') void dropEndedSession();
+    }, SESSION_CHECK_MS);
+
     return () => {
       isMounted = false;
+      clearInterval(sessionCheck);
       listener.subscription.unsubscribe();
       removeVisibilityListener?.();
     };

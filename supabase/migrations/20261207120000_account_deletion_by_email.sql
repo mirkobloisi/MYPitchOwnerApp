@@ -19,6 +19,9 @@ create table public.account_deletion_requests (
   pitch_owner_id uuid,
   business_name text,
   token_hash text unique,
+  -- Links from earlier emails of the same request keep working: mail apps stack
+  -- the emails, and the older one is easily the one that gets opened.
+  earlier_token_hashes text[] not null default '{}',
   requested_at timestamptz not null default now(),
   expires_at timestamptz not null,
   completed_at timestamptz
@@ -163,6 +166,11 @@ begin
   on conflict (user_id) do update
     set pitch_owner_id = excluded.pitch_owner_id,
         business_name = excluded.business_name,
+        earlier_token_hashes = case
+          when r.completed_at is null and r.expires_at > now() and r.token_hash is not null
+            then (array_prepend(r.token_hash, r.earlier_token_hashes))[1:5]
+          else '{}'
+        end,
         token_hash = excluded.token_hash,
         requested_at = excluded.requested_at,
         expires_at = excluded.expires_at,
@@ -196,6 +204,9 @@ declare
   v_pitches text[] := '{}';
   v_academies uuid[] := '{}';
   v_files jsonb;
+  -- No two profiles or academy members may share a name, so each closed account
+  -- needs its own placeholder.
+  v_closed_name text := 'Deleted account ' || left(replace(p_user::text, '-', ''), 12);
 begin
   select * into v_profile from public.profiles where id = p_user;
   if v_profile.id is null or v_profile.role = 'super_admin' then
@@ -280,14 +291,14 @@ begin
   delete from public.device_alerts where user_id = p_user;
 
   update academy.members
-     set full_name = 'Deleted account', email = null, phone = null,
+     set full_name = v_closed_name, email = null, phone = null,
          avatar_url = null, date_of_birth = null
    where user_id = p_user;
 
   -- A locked photo refuses changes, so unlock first.
   update public.profiles set avatar_locked = false where id = p_user;
   update public.profiles
-     set full_name = 'Deleted account', email = null, phone = null, city = null,
+     set full_name = v_closed_name, email = null, phone = null, city = null,
          date_of_birth = null, avatar_url = null, gender = null,
          marketing_opt_in = false, is_disabled = true
    where id = p_user;
@@ -329,10 +340,11 @@ set search_path to ''
 as $$
 declare
   v_user uuid;
+  v_hash text := encode(extensions.digest(coalesce(p_token, ''), 'sha256'), 'hex');
 begin
   select user_id into v_user
     from public.account_deletion_requests
-   where token_hash = encode(extensions.digest(coalesce(p_token, ''), 'sha256'), 'hex')
+   where (token_hash = v_hash or v_hash = any (earlier_token_hashes))
      and completed_at is null
      and expires_at > now()
      for update;
