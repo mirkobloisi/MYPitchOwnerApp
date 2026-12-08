@@ -12,6 +12,7 @@ import React, {
 import { fetchCurrentOwnerTerms } from './ownerTerms';
 import { fetchMyLatestOwnerTermsAcceptance } from './pitchData';
 import { supabase } from './supabase';
+import type { VenueAddress } from './venueAddress';
 import { withAbortableTimeout, withTimeout } from './withTimeout';
 
 const OWNER_DATA_QUERY_TIMEOUT_MS = 10000;
@@ -122,6 +123,7 @@ type AuthContextValue = {
     businessName: string;
     contactName: string;
     phone: string;
+    venueAddress?: VenueAddress;
   }) => Promise<{ error: string | null; needsEmailConfirmation: boolean }>;
   signOut: () => Promise<void>;
 };
@@ -415,6 +417,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     businessName: string;
     contactName: string;
     phone: string;
+    venueAddress?: VenueAddress;
     ownerTermsSummary?: { version: string; acceptedAt: string };
   }) {
     const { data, error } = await supabase.auth.signUp({
@@ -426,6 +429,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           business_name: params.businessName,
           contact_name: params.contactName,
           phone: params.phone,
+          ...(params.venueAddress ? {
+            venue_country: params.venueAddress.country,
+            venue_city: params.venueAddress.city,
+            venue_street: params.venueAddress.street.trim(),
+            venue_street_number: params.venueAddress.streetNumber.trim(),
+            venue_postal_code: params.venueAddress.postalCode.trim(),
+          } : {}),
           ...(params.ownerTermsSummary ? {
             owner_terms_summary_version: params.ownerTermsSummary.version,
             owner_terms_summary_accepted_at: params.ownerTermsSummary.acceptedAt,

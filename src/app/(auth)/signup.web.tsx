@@ -16,9 +16,11 @@ import {
 } from 'react-native';
 
 import Screen from '../../components/Screen';
+import VenueAddressFields from '../../components/VenueAddressFields';
 import { useLanguage } from '../../i18n/LanguageContext';
 import { useAuth } from '../../lib/auth';
 import { getRememberMe, setRememberMe } from '../../lib/rememberMe';
+import { EMPTY_VENUE_ADDRESS, VenueAddress, venueAddressError } from '../../lib/venueAddress';
 import { useCurrentOwnerTerms, useTermsDateText } from '../../lib/ownerTerms';
 import { isOwnerTermsV2OrLater } from '../../lib/pitchData';
 import { weeklineColors as colors } from '../../theme/palettes';
@@ -94,6 +96,7 @@ export default function SignupWebScreen() {
   const [businessName, setBusinessName] = useState('');
   const [contactName, setContactName] = useState('');
   const [phone, setPhone] = useState('');
+  const [venue, setVenue] = useState<VenueAddress>(EMPTY_VENUE_ADDRESS);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
@@ -108,6 +111,7 @@ export default function SignupWebScreen() {
 
   const contactRef = useRef<TextInput>(null);
   const phoneRef = useRef<TextInput>(null);
+  const streetRef = useRef<TextInput>(null);
   const emailRef = useRef<TextInput>(null);
   const passwordRef = useRef<TextInput>(null);
   const confirmRef = useRef<TextInput>(null);
@@ -135,6 +139,11 @@ export default function SignupWebScreen() {
       setErrorMessage(t('signup.errorRequired'));
       return;
     }
+    const addressProblem = venueAddressError(venue, language);
+    if (addressProblem) {
+      setErrorMessage(addressProblem);
+      return;
+    }
     if (password.length < 6) {
       setErrorMessage(t('signup.errorPasswordLength'));
       return;
@@ -157,6 +166,7 @@ export default function SignupWebScreen() {
         businessName: businessName.trim(),
         contactName: contactName.trim(),
         phone: phone.trim(),
+        venueAddress: venue,
         ownerTermsSummary: { version: currentTerms.version, acceptedAt: new Date().toISOString() },
       });
       if (error) {
@@ -231,9 +241,11 @@ export default function SignupWebScreen() {
                   </View>
                   <View style={fieldWidth}>
                     <Text style={styles.label}>{t('signup.phoneLabel')}</Text>
-                    <TextInput ref={phoneRef} value={phone} onChangeText={setPhone} placeholder={t('signup.phonePlaceholder')} placeholderTextColor="#7693A5" keyboardType="phone-pad" returnKeyType="next" submitBehavior="submit" onSubmitEditing={() => emailRef.current?.focus()} style={styles.input} accessibilityLabel={t('signup.phoneLabel')} />
+                    <TextInput ref={phoneRef} value={phone} onChangeText={setPhone} placeholder={t('signup.phonePlaceholder')} placeholderTextColor="#7693A5" keyboardType="phone-pad" returnKeyType="next" submitBehavior="submit" onSubmitEditing={() => streetRef.current?.focus()} style={styles.input} accessibilityLabel={t('signup.phoneLabel')} />
                   </View>
                 </View>
+
+                <VenueAddressFields value={venue} onChange={setVenue} language={language} styles={styles} streetRef={streetRef} onDone={() => emailRef.current?.focus()} />
 
                 <Text style={styles.sectionLabel}>{copy.yourAccount}</Text>
                 <View style={styles.fields}>
